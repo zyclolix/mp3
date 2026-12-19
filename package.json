@@ -1,0 +1,8 @@
+{
+  "name": "audiobook-maker-vercel",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "google-tts-api": "^2.0.2"
+  }
+}
