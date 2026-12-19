@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/tts", "destination": "/tts.js" }
+  ],
+  "functions": {
+    "tts.js": {
+      "maxDuration": 30
+    }
+  }
+}

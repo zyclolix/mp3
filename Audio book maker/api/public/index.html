@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audiobook Maker — PDF, Word & TXT to MP3</title>
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Mammoth.js for .docx Word files -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- LameJS for client-side MP3 encoding (upload & mic recording) -->
+  <script src="https://unpkg.com/lamejs@1.2.1/lame.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --border: #334155;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      align-self: flex-start;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    p.sub { margin: 0 0 22px; color: var(--muted); font-size: 0.94rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--accent); }
+    input[type="file"], select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      padding: 11px 18px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-primary { background: var(--accent); color: #0b1120; width: 100%; margin-top: 10px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-stop { background: var(--danger); color: #fff; }
+    .btn-muted { background: #475569; color: #fff; }
+    .btn-dl {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 12px 22px;
+      background: var(--success);
+      color: #052e16;
+      text-decoration: none;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    .status { margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+    .hidden { display: none; }
+    audio { width: 100%; margin-top: 12px; }
+    label.check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Audiobook Maker</h1>
+    <p class="sub">Convert <strong>PDF, Word (.docx), or TXT</strong> books into <strong>1 single .mp3 file</strong>, or convert uploaded/recorded audio — free on Windows & Android.</p>
+
+    <!-- 1. Document Upload -->
+    <div class="card">
+      <h2>1. Upload Book / Document (PDF, DOCX, TXT)</h2>
+      <input type="file" id="docInput" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+      <div class="status" id="docInfo">No file selected yet. You can also paste text below.</div>
+      <textarea id="textBox" placeholder="Extracted text from your PDF, Word, or TXT file will appear here (or paste any text directly)..."></textarea>
+    </div>
+
+    <!-- 2. Audio Source Tabs -->
+    <div class="card">
+      <h2>2. Choose Audio Mode</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="tts">Text to Audiobook MP3</button>
+        <button class="tab" data-tab="upload">Audio File → MP3</button>
+        <button class="tab" data-tab="record">Record Mic → MP3</button>
+      </div>
+
+      <!-- Mode A: Text / PDF / Word -> Single MP3 -->
+      <div id="panel-tts">
+        <select id="langSelect">
+          <option value="en">English (Default)</option>
+          <option value="en-IN">English (India)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="en-US">English (US)</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="bn">Bengali (বাংলা)</option>
+          <option value="ta">Tamil (தமிழ்)</option>
+          <option value="te">Telugu (తెలుగు)</option>
+          <option value="mr">Marathi (मराठी)</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+        </select>
+        <label class="check">
+          <input type="checkbox" id="slowToggle" /> Slower narration speed
+        </label>
+        <div class="row">
+          <button class="btn-primary" id="generateBtn" style="flex: 1;">Generate Full Audiobook MP3</button>
+          <button class="btn-stop hidden" id="cancelBtn">Stop</button>
+        </div>
+        <div class="progress-wrap hidden" id="progressWrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+
+      <!-- Mode B: Upload Audio -> MP3 -->
+      <div id="panel-upload" class="hidden">
+        <input type="file" id="audioInput" accept="audio/*" />
+        <button class="btn-primary" id="convertAudioBtn">Convert Uploaded Audio to MP3</button>
+      </div>
+
+      <!-- Mode C: Record Mic -> MP3 -->
+      <div id="panel-record" class="hidden">
+        <div class="row">
+          <button class="btn-stop" id="startRecBtn">Start Recording</button>
+          <button class="btn-muted" id="stopRecBtn" disabled>Stop Recording</button>
+          <span id="recTimer" style="color: var(--muted); font-weight: 600;">00:00</span>
+        </div>
+        <button class="btn-primary" id="convertRecBtn" disabled>Convert Recording to MP3</button>
+      </div>
+
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <!-- 3. Output -->
+    <div class="card hidden" id="outputCard">
+      <h2>3. Play & Download Single MP3</h2>
+      <audio id="audioPlayer" controls></audio>
+      <a id="downloadLink" class="btn-dl" download="audiobook.mp3">Download MP3</a>
+    </div>
+  </div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    const docInput = document.getElementById("docInput");
+    const docInfo = document.getElementById("docInfo");
+    const textBox = document.getElementById("textBox");
+    const statusMsg = document.getElementById("statusMsg");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressBar = document.getElementById("progressBar");
+    const outputCard = document.getElementById("outputCard");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const downloadLink = document.getElementById("downloadLink");
+
+    let baseFilename = "audiobook";
+    let cancelRequested = false;
+    let currentUrl = null;
+
+    function setStatus(msg, isError = false) {
+      statusMsg.textContent = msg;
+      statusMsg.style.color = isError ? "#f87171" : "#94a3b8";
+    }
+
+    function showOutput(blob, filename) {
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(blob);
+      audioPlayer.src = currentUrl;
+      downloadLink.href = currentUrl;
+      downloadLink.download = filename;
+      outputCard.classList.remove("hidden");
+
+      const a = document.createElement("a");
+      a.href = currentUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.tab;
+        ["tts", "upload", "record"].forEach((id) => {
+          document.getElementById(`panel-${id}`).classList.toggle("hidden", id !== target);
+        });
+        setStatus("");
+      });
+    });
+
+    // Extract text from PDF, DOCX, or TXT directly in the browser
+    docInput.addEventListener("change", async () => {
+      const file = docInput.files[0];
+      if (!file) return;
+
+      baseFilename = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") || "audiobook";
+      const ext = file.name.split(".").pop().toLowerCase();
+      docInfo.textContent = `Reading ${file.name}...`;
+
+      try {
+        let extracted = "";
+
+        if (ext === "txt") {
+          extracted = await file.text();
+        } else if (ext === "docx") {
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          extracted = result.value || "";
+        } else if (ext === "pdf") {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const parts = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const pageText = content.items.map((item) => item.str).join(" ");
+            parts.push(pageText);
+            if (i % 5 === 0 || i === pdf.numPages) {
+              docInfo.textContent = `Extracted page ${i} / ${pdf.numPages}...`;
+            }
+          }
+          extracted = parts.join("\n\n");
+        } else {
+          throw new Error("Unsupported format. Use PDF, DOCX, or TXT.");
+        }
+
+        const clean = extracted.replace(/\s+/g, " ").trim();
+        textBox.value = clean;
+        const estMinutes = Math.max(1, Math.round(clean.length / 850));
+        docInfo.textContent = `Loaded ${file.name} — ${clean.length.toLocaleString()} characters (~${estMinutes} min audio).`;
+      } catch (err) {
+        docInfo.textContent = "Error: " + err.message;
+      }
+    });
+
+    // Split text into safe ~2,500-char batches for Vercel serverless limits
+    function splitIntoBatches(text, maxLen = 2500) {
+      const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+      const batches = [];
+      let current = "";
+
+      for (const s of sentences) {
+        if (s.length > maxLen) {
+          if (current.trim()) {
+            batches.push(current.trim());
+            current = "";
+          }
+          for (let i = 0; i < s.length; i += maxLen) {
+            batches.push(s.slice(i, i + maxLen).trim());
+          }
+        } else if ((current + s).length > maxLen) {
+          batches.push(current.trim());
+          current = s;
+        } else {
+          current += s;
+        }
+      }
+      if (current.trim()) batches.push(current.trim());
+      return batches;
+    }
+
+    const generateBtn = document.getElementById("generateBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    cancelBtn.addEventListener("click", () => {
+      cancelRequested = true;
+      setStatus("Stopping after current batch...");
+    });
+
+    generateBtn.addEventListener("click", async () => {
+      const fullText = textBox.value.trim();
+      if (!fullText) return setStatus("Upload a PDF/DOCX/TXT file or paste text first.", true);
+
+      const lang = document.getElementById("langSelect").value;
+      const slow = document.getElementById("slowToggle").checked;
+      const batches = splitIntoBatches(fullText, 2500);
+
+      cancelRequested = false;
+      generateBtn.disabled = true;
+      cancelBtn.classList.remove("hidden");
+      progressWrap.classList.remove("hidden");
+      progressBar.style.width = "0%";
+
+      const mp3Parts = [];
+
+      try {
+        for (let i = 0; i < batches.length; i++) {
+          if (cancelRequested) break;
+
+          setStatus(`Generating part ${i + 1} of ${batches.length} (${Math.round((i / batches.length) * 100)}%)...`);
+
+          const res = await fetch("/api/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: batches[i], lang, slow })
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `Server error (${res.status}) on part ${i + 1}`);
+          }
+
+          const chunkBlob = await res.blob();
+          mp3Parts.push(chunkBlob);
+          progressBar.style.width = `${Math.round(((i + 1) / batches.length) * 100)}%`;
+        }
+
+        if (mp3Parts.length > 0) {
+          const singleMp3 = new Blob(mp3Parts, { type: "audio/mpeg" });
+          const outName = `${baseFilename}.mp3`;
+          showOutput(singleMp3, outName);
+          setStatus(cancelRequested ? `Stopped early. Downloaded partial ${outName}.` : `Done! Single audiobook downloaded: ${outName}`);
+        }
+      } catch (err) {
+        setStatus("Error: " + err.message, true);
+        if (mp3Parts.length > 0) {
+          const partial = new Blob(mp3Parts, { type: "audio/mpeg" });
+          showOutput(partial, `${baseFilename}_partial.mp3`);
+        }
+      } finally {
+        generateBtn.disabled = false;
+        cancelBtn.classList.add("hidden");
+      }
+    });
+
+    // Client-side MP3 encoding for uploaded / recorded audio
+    async function encodeBlobToMp3(blob) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      const samples = audioBuffer.getChannelData(0);
+      const sampleRate = audioBuffer.sampleRate;
+
+      const int16 = new Int16Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+
+      const encoder = new lamejs.Mp3Encoder(1, sampleRate, 128);
+      const mp3Data = [];
+      for (let i = 0; i < int16.length; i += 1152) {
+        const buf = encoder.encodeBuffer(int16.subarray(i, i + 1152));
+        if (buf.length > 0) mp3Data.push(buf);
+      }
+      const end = encoder.flush();
+      if (end.length > 0) mp3Data.push(end);
+
+      await audioCtx.close().catch(() => {});
+      return new Blob(mp3Data, { type: "audio/mpeg" });
+    }
+
+    document.getElementById("convertAudioBtn").addEventListener("click", async () => {
+      const file = document.getElementById("audioInput").files[0];
+      if (!file) return setStatus("Select an audio file first.", true);
+      setStatus("Converting uploaded audio to MP3...");
+      try {
+        const mp3 = await encodeBlobToMp3(file);
+        showOutput(mp3, file.name.replace(/\.[^.]+$/, "") + ".mp3");
+        setStatus("Done! MP3 downloaded.");
+      } catch (err) {
+        setStatus("Conversion failed: " + err.message, true);
+      }
+    });
+
+    // Mic recording
+    let mediaRecorder = null;
+    let recChunks = [];
+    let recordedBlob = null;
+    let timerInterval = null;
+    let recSeconds = 0;
+
+    const startRecBtn = document.getElementById("startRecBtn");
+    const stopRecBtn = document.getElementById("stopRecBtn");
+    const convertRecBtn = document.getElementById("convertRecBtn");
+    const recTimer = document.getElementById("recTimer");
+
+    startRecBtn.addEventListener("click", async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(recChunks, { type: mediaRecorder.mimeType });
+          convertRecBtn.disabled = false;
+          stream.getTracks().forEach((t) => t.stop());
+          setStatus("Recording ready! Click 'Convert Recording to MP3'.");
+        };
+        mediaRecorder.start();
+        recSeconds = 0;
+        recTimer.textContent = "00:00";
+        timerInterval = setInterval(() => {
+          recSeconds++;
+          recTimer.textContent =
+            String(Math.floor(recSeconds / 60)).padStart(2, "0") + ":" +
+            String(recSeconds % 60).padStart(2, "0");
+        }, 1000);
+        startRecBtn.disabled = true;
+        stopRecBtn.disabled = false;
+        setStatus("Recording microphone...");
+      } catch {
+        setStatus("Microphone permission denied.", true);
+      }
+    });
+
+    stopRecBtn.addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      clearInterval(timerInterval);
+      startRecBtn.disabled = false;
+      stopRecBtn.disabled = true;
+    });
+
+    convertRecBtn.addEventListener("click", async () => {
+      if (!recordedBlob) return;
+      setStatus("Encoding recording to MP3...");
+      try {
+        const mp3 = await encodeBlobToMp3(recordedBlob);
+        showOutput(mp3, "recording.mp3");
+        setStatus("Done! recording.mp3 downloaded.");
+      } catch (err) {
+        setStatus("Encoding failed: " + err.message, true);
+      }
+    });
+  </script>
+</body>
+</html>
