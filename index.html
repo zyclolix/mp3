@@ -3,626 +3,321 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Single-File Audiobook Studio</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <script src="https://unpkg.com/lamejs@1.2.1/lame.min.js"></script>
+  <title>For You Papa Ji</title>
   <style>
-    :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --panel: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --border: #334155;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --success-hover: #16a34a;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body {
+    * {
+      box-sizing: border-box;
       margin: 0;
-      padding: 20px;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
     }
-    .app {
-      width: 100%;
-      max-width: 780px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 26px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-      align-self: flex-start;
-    }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 0.94rem; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--accent); }
-    input[type="file"], select, textarea {
-      width: 100%;
-      padding: 11px 12px;
+
+    body {
       background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--border);
+      color: #f1f5f9;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto 28px;
+      padding: 24px 20px;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border-radius: 16px;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      color: #fbbf24;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    header p {
+      color: #cbd5e1;
+      font-size: 1rem;
+    }
+
+    .api-bar {
+      max-width: 900px;
+      margin: 0 auto 30px;
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #475569;
+    }
+
+    .api-bar input {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
       border-radius: 8px;
+      border: 1px solid #64748b;
+      background: #0f172a;
+      color: #f8fafc;
       font-size: 0.95rem;
     }
-    textarea { min-height: 130px; resize: vertical; margin-top: 10px; line-height: 1.45; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .tab {
-      flex: 1;
-      min-width: 120px;
-      padding: 10px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--muted);
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .tab.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-    button {
-      padding: 11px 18px;
+
+    .api-bar button, .yt-btn {
+      padding: 10px 18px;
       border: none;
       border-radius: 8px;
+      background: #ef4444;
+      color: #fff;
       font-weight: 600;
       cursor: pointer;
-      font-size: 0.95rem;
-    }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #0b1120; flex: 1; }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-success { background: var(--success); color: #052e16; width: 100%; font-weight: 700; }
-    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-muted { background: #475569; color: #fff; }
-    .btn-dl {
-      display: inline-block;
-      margin-top: 12px;
-      padding: 12px 22px;
-      background: var(--success);
-      color: #052e16;
       text-decoration: none;
-      font-weight: 700;
-      border-radius: 8px;
+      display: inline-block;
+      transition: background 0.2s;
     }
-    .progress-wrap {
+
+    .api-bar button:hover, .yt-btn:hover {
+      background: #dc2626;
+    }
+
+    .status {
       width: 100%;
-      height: 10px;
-      background: #0f172a;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 12px;
-      border: 1px solid var(--border);
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--success);
-      transition: width 0.25s ease;
-    }
-    .status { margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
-    .tip {
-      margin-top: 10px;
-      padding: 10px 12px;
-      background: rgba(15, 23, 42, 0.7);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
+      text-align: center;
       font-size: 0.85rem;
-      color: var(--muted);
-      line-height: 1.45;
+      color: #94a3b8;
+      margin-top: 4px;
     }
-    .hidden { display: none; }
-    audio { width: 100%; margin-top: 12px; }
+
+    main {
+      max-width: 1150px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    section {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid #334155;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .section-header h2 {
+      font-size: 1.5rem;
+      color: #38bdf8;
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .video-card {
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .video-card:hover {
+      transform: translateY(-4px);
+      border-color: #fbbf24;
+    }
+
+    .video-card img {
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-info {
+      padding: 12px;
+    }
+
+    .video-info h3 {
+      font-size: 0.98rem;
+      line-height: 1.35;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+
+    .video-info p {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .video-info a {
+      font-size: 0.85rem;
+      color: #fbbf24;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .empty-msg {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      padding: 12px 0;
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <h1>Audiobook Studio (Single HTML)</h1>
-    <p class="sub">Upload <strong>PDF, Word (.docx), or TXT</strong> — no server required. Play with browser voices, capture &amp; download the <strong>full book as 1 single .mp3</strong>, convert audio files, or record your mic.</p>
 
-    <!-- 1. Upload Document -->
-    <div class="card">
-      <h2>1. Upload PDF, DOCX, or TXT</h2>
-      <input type="file" id="docInput" accept=".pdf,.docx,.txt" />
-      <div class="status" id="docInfo">No file selected yet.</div>
-      <textarea id="textBox" placeholder="Extracted text appears here (or paste your text directly)..."></textarea>
-    </div>
+  <header>
+    <h1>For You Papa Ji</h1>
+    <p>YouTube videos divided into 3 sections — scientific & practical benefits</p>
+  </header>
 
-    <!-- 2. Audio Source -->
-    <div class="card">
-      <h2>2. Audio Source &amp; Export</h2>
-      <div class="tabs">
-        <button class="tab active" data-tab="speak">Voice Reader &amp; Full MP3</button>
-        <button class="tab" data-tab="upload">Audio File → MP3</button>
-        <button class="tab" data-tab="record">Record Mic → MP3</button>
-      </div>
-
-      <!-- Tab: Built-in Voice + Full MP3 Export -->
-      <div id="panel-speak">
-        <select id="voiceSelect"></select>
-        <div class="row">
-          <label style="font-size:0.9rem;color:var(--muted);">Speed:
-            <input type="range" id="rateRange" min="0.6" max="2.0" step="0.1" value="1" />
-            <span id="rateVal">1.0x</span>
-          </label>
-          <span id="capTimer" style="margin-left:auto;color:var(--muted);font-weight:600;">00:00:00</span>
-        </div>
-
-        <div class="row">
-          <button class="btn-primary" id="playBtn">Play Book</button>
-          <button class="btn-muted" id="pauseBtn">Pause / Resume</button>
-          <button class="btn-danger" id="stopBtn">Stop</button>
-        </div>
-
-        <div class="row">
-          <button class="btn-success" id="downloadFullBtn">Download Full Book MP3 (Capture Tab Audio)</button>
-          <button class="btn-danger hidden" id="stopCapBtn" style="width:100%;">Stop &amp; Save MP3 Now</button>
-        </div>
-
-        <div class="progress-wrap hidden" id="progressWrap">
-          <div class="progress-bar" id="progressBar"></div>
-        </div>
-
-        <div class="tip">
-          <strong>How Full Book MP3 works (no backend):</strong> When you click <strong>Download Full Book MP3</strong>, select <strong>This Tab</strong> in the popup and tick <strong>"Also share tab audio"</strong>. Keep this tab open — it reads the entire PDF chunk by chunk and automatically saves 1 single <code>.mp3</code> file when finished (or anytime you click <strong>Stop &amp; Save MP3 Now</strong>).
-        </div>
-      </div>
-
-      <!-- Tab: Upload Audio -->
-      <div id="panel-upload" class="hidden">
-        <input type="file" id="audioInput" accept="audio/*" />
-        <div class="row">
-          <button class="btn-primary" id="convertAudioBtn">Convert Audio to MP3</button>
-        </div>
-      </div>
-
-      <!-- Tab: Mic Recording -->
-      <div id="panel-record" class="hidden">
-        <div class="row">
-          <button class="btn-danger" id="startRecBtn">Start Mic Recording</button>
-          <button class="btn-muted" id="stopRecBtn" disabled>Stop</button>
-          <span id="recTimer" style="color:var(--muted);font-weight:600;">00:00</span>
-        </div>
-        <div class="row">
-          <button class="btn-primary" id="convertRecBtn" disabled>Download Recording as MP3</button>
-        </div>
-      </div>
-
-      <div class="status" id="statusMsg"></div>
-    </div>
-
-    <!-- 3. Output -->
-    <div class="card hidden" id="outputCard">
-      <h2>3. Play &amp; Download MP3</h2>
-      <audio id="audioPlayer" controls></audio>
-      <a id="downloadLink" class="btn-dl" download="audiobook.mp3">Download MP3</a>
+  <div class="api-bar">
+    <input
+      type="text"
+      id="apiKey"
+      placeholder="Optional: Paste YouTube Data API v3 Key to auto-load videos here..."
+    />
+    <button onclick="loadAllSections()">Load YouTube Videos</button>
+    <div class="status" id="statusMsg">
+      No API key? You can still click "Open on YouTube" inside each section below.
     </div>
   </div>
 
+  <main>
+    <!-- Section 1 -->
+    <section>
+      <div class="section-header">
+        <h2>1. Video Games Khelne Ke Fayde</h2>
+        <a
+          class="yt-btn"
+          target="_blank"
+          href="https://www.youtube.com/results?search_query=video+games+khelne+ke+fayde"
+        >Open on YouTube</a>
+      </div>
+      <div class="video-grid" id="grid-games">
+        <p class="empty-msg">Paste your YouTube API key above and click Load to list videos here.</p>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section>
+      <div class="section-header">
+        <h2>2. Roz Nahi Nahane Ke Fayde</h2>
+        <a
+          class="yt-btn"
+          target="_blank"
+          href="https://www.youtube.com/results?search_query=roz+nahi+nahane+ke+fayde"
+        >Open on YouTube</a>
+      </div>
+      <div class="video-grid" id="grid-bath">
+        <p class="empty-msg">Paste your YouTube API key above and click Load to list videos here.</p>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section>
+      <div class="section-header">
+        <h2>3. Electronics Ke Fayde</h2>
+        <a
+          class="yt-btn"
+          target="_blank"
+          href="https://www.youtube.com/results?search_query=electronics+ke+fayde"
+        >Open on YouTube</a>
+      </div>
+      <div class="video-grid" id="grid-electronics">
+        <p class="empty-msg">Paste your YouTube API key above and click Load to list videos here.</p>
+      </div>
+    </section>
+  </main>
+
   <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const sections = [
+      { id: "grid-games", query: "video games khelne ke fayde" },
+      { id: "grid-bath", query: "roz nahi nahane ke fayde" },
+      { id: "grid-electronics", query: "electronics ke fayde" }
+    ];
+
+    async function fetchYouTubeVideos(query, apiKey, maxResults = 8) {
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${maxResults}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return data.items || [];
     }
 
-    const docInput = document.getElementById("docInput");
-    const docInfo = document.getElementById("docInfo");
-    const textBox = document.getElementById("textBox");
-    const voiceSelect = document.getElementById("voiceSelect");
-    const rateRange = document.getElementById("rateRange");
-    const rateVal = document.getElementById("rateVal");
-    const statusMsg = document.getElementById("statusMsg");
-    const outputCard = document.getElementById("outputCard");
-    const audioPlayer = document.getElementById("audioPlayer");
-    const downloadLink = document.getElementById("downloadLink");
-    const progressWrap = document.getElementById("progressWrap");
-    const progressBar = document.getElementById("progressBar");
-    const capTimer = document.getElementById("capTimer");
+    function renderVideos(containerId, items) {
+      const container = document.getElementById(containerId);
+      if (!items.length) {
+        container.innerHTML = `<p class="empty-msg">No videos found for this topic.</p>`;
+        return;
+      }
 
-    const playBtn = document.getElementById("playBtn");
-    const pauseBtn = document.getElementById("pauseBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const downloadFullBtn = document.getElementById("downloadFullBtn");
-    const stopCapBtn = document.getElementById("stopCapBtn");
+      container.innerHTML = items.map(item => {
+        const videoId = item.id.videoId;
+        const s = item.snippet;
+        const thumb = s.thumbnails?.medium?.url || s.thumbnails?.default?.url || "";
+        const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
-    let baseName = "audiobook";
-    let currentUrl = null;
-    let voices = [];
-
-    // Playback / capture state
-    let isReading = false;
-    let isCapturing = false;
-    let stopRequested = false;
-    let capStream = null;
-    let capRecorder = null;
-    let capChunks = [];
-    let capTimerInt = null;
-    let capSeconds = 0;
-
-    function setStatus(msg, err = false) {
-      statusMsg.textContent = msg;
-      statusMsg.style.color = err ? "#f87171" : "#94a3b8";
+        return `
+          <div class="video-card">
+            <a href="${videoUrl}" target="_blank">
+              <img src="${thumb}" alt="${s.title.replace(/"/g, '&quot;')}" />
+            </a>
+            <div class="video-info">
+              <h3>${s.title}</h3>
+              <p>${s.channelTitle}</p>
+              <a href="${videoUrl}" target="_blank">Watch Video →</a>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
-    function formatHMS(totalSec) {
-      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-      const s = String(totalSec % 60).padStart(2, "0");
-      return `${h}:${m}:${s}`;
-    }
+    async function loadAllSections() {
+      const apiKey = document.getElementById("apiKey").value.trim();
+      const status = document.getElementById("statusMsg");
 
-    function showOutput(blob, filename) {
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      currentUrl = URL.createObjectURL(blob);
-      audioPlayer.src = currentUrl;
-      downloadLink.href = currentUrl;
-      downloadLink.download = filename;
-      outputCard.classList.remove("hidden");
+      if (!apiKey) {
+        status.textContent = "Please paste a valid YouTube Data API v3 key first, or use the red 'Open on YouTube' buttons.";
+        status.style.color = "#fbbf24";
+        return;
+      }
 
-      const a = document.createElement("a");
-      a.href = currentUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    // Tabs
-    document.querySelectorAll(".tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        ["speak", "upload", "record"].forEach((id) => {
-          document.getElementById("panel-" + id).classList.toggle("hidden", id !== tab.dataset.tab);
-        });
-        setStatus("");
-      });
-    });
-
-    // Extract PDF, DOCX, TXT in browser
-    docInput.addEventListener("change", async () => {
-      const file = docInput.files[0];
-      if (!file) return;
-      baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") || "audiobook";
-      const ext = file.name.split(".").pop().toLowerCase();
-      docInfo.textContent = `Reading ${file.name}...`;
+      status.textContent = "Searching YouTube for all 3 sections...";
+      status.style.color = "#38bdf8";
 
       try {
-        let text = "";
-        if (ext === "txt") {
-          text = await file.text();
-        } else if (ext === "docx") {
-          const buf = await file.arrayBuffer();
-          const res = await mammoth.extractRawText({ arrayBuffer: buf });
-          text = res.value || "";
-        } else if (ext === "pdf") {
-          const buf = await file.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-          const parts = [];
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const content = await page.getTextContent();
-            parts.push(content.items.map((it) => it.str).join(" "));
-            if (i % 5 === 0 || i === pdf.numPages) {
-              docInfo.textContent = `Extracted page ${i} / ${pdf.numPages}...`;
-            }
-          }
-          text = parts.join("\n\n");
-        } else {
-          throw new Error("Unsupported file type.");
+        for (const sec of sections) {
+          document.getElementById(sec.id).innerHTML = `<p class="empty-msg">Loading...</p>`;
+          const items = await fetchYouTubeVideos(sec.query, apiKey, 8);
+          renderVideos(sec.id, items);
         }
-        const clean = text.replace(/\s+/g, " ").trim();
-        textBox.value = clean;
-        const estMin = Math.max(1, Math.round(clean.length / 850));
-        docInfo.textContent = `Loaded ${file.name} (${clean.length.toLocaleString()} characters · ~${estMin} min at 1.0x).`;
+        status.textContent = "Done! All 3 sections loaded from YouTube.";
+        status.style.color = "#4ade80";
       } catch (e) {
-        docInfo.textContent = "Error: " + e.message;
+        status.textContent = `Error: ${e.message}`;
+        status.style.color = "#f87171";
       }
-    });
-
-    // Load browser voices
-    function loadVoices() {
-      voices = speechSynthesis.getVoices();
-      voiceSelect.innerHTML = voices
-        .map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`)
-        .join("");
     }
-    loadVoices();
-    if ("onvoiceschanged" in speechSynthesis) {
-      speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
-    rateRange.addEventListener("input", () => {
-      rateVal.textContent = `${parseFloat(rateRange.value).toFixed(1)}x`;
-    });
-
-    // Split long text into ~220 char chunks so Chrome/Edge speechSynthesis never cuts off
-    function splitTextForSpeech(text, maxLen = 220) {
-      const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
-      const out = [];
-      let cur = "";
-      for (const s of sentences) {
-        if (s.length > maxLen) {
-          if (cur.trim()) { out.push(cur.trim()); cur = ""; }
-          for (let i = 0; i < s.length; i += maxLen) {
-            out.push(s.slice(i, i + maxLen).trim());
-          }
-        } else if ((cur + s).length > maxLen) {
-          out.push(cur.trim());
-          cur = s;
-        } else {
-          cur += s;
-        }
-      }
-      if (cur.trim()) out.push(cur.trim());
-      return out;
-    }
-
-    function speakChunksSequential(chunks, onProgress) {
-      return new Promise((resolve) => {
-        let idx = 0;
-        const next = () => {
-          if (stopRequested || idx >= chunks.length) {
-            resolve();
-            return;
-          }
-          onProgress(idx, chunks.length);
-          const utter = new SpeechSynthesisUtterance(chunks[idx]);
-          if (voices[voiceSelect.value]) utter.voice = voices[voiceSelect.value];
-          utter.rate = parseFloat(rateRange.value);
-          utter.onend = () => { idx++; next(); };
-          utter.onerror = () => { idx++; next(); };
-          speechSynthesis.speak(utter);
-        };
-        next();
-      });
-    }
-
-    // Play only (no recording)
-    playBtn.addEventListener("click", async () => {
-      const txt = textBox.value.trim();
-      if (!txt) return setStatus("Upload a PDF/DOCX/TXT or paste text first.", true);
-      if (isCapturing) return setStatus("Currently capturing MP3. Stop capture first.", true);
-
-      speechSynthesis.cancel();
-      stopRequested = false;
-      isReading = true;
-      progressWrap.classList.remove("hidden");
-      const chunks = splitTextForSpeech(txt);
-
-      await speakChunksSequential(chunks, (i, total) => {
-        const pct = Math.round((i / total) * 100);
-        progressBar.style.width = `${pct}%`;
-        setStatus(`Playing chunk ${i + 1} / ${total} (${pct}%)...`);
-      });
-
-      if (!stopRequested) {
-        progressBar.style.width = "100%";
-        setStatus("Finished reading book.");
-      }
-      isReading = false;
-    });
-
-    pauseBtn.addEventListener("click", () => {
-      if (speechSynthesis.paused) {
-        speechSynthesis.resume();
-        setStatus("Resumed.");
-      } else if (speechSynthesis.speaking) {
-        speechSynthesis.pause();
-        setStatus("Paused.");
-      }
-    });
-
-    stopBtn.addEventListener("click", () => {
-      stopRequested = true;
-      speechSynthesis.cancel();
-      isReading = false;
-      if (!isCapturing) setStatus("Stopped.");
-    });
-
-    // MP3 encoder via LameJS
-    async function encodeToMp3(blob) {
-      const buf = await blob.arrayBuffer();
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const decoded = await ctx.decodeAudioData(buf);
-      const samples = decoded.getChannelData(0);
-      const int16 = new Int16Array(samples.length);
-      for (let i = 0; i < samples.length; i++) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-      }
-      const enc = new lamejs.Mp3Encoder(1, decoded.sampleRate, 128);
-      const out = [];
-      for (let i = 0; i < int16.length; i += 1152) {
-        const mp3buf = enc.encodeBuffer(int16.subarray(i, i + 1152));
-        if (mp3buf.length > 0) out.push(mp3buf);
-      }
-      const end = enc.flush();
-      if (end.length > 0) out.push(end);
-      await ctx.close().catch(() => {});
-      return new Blob(out, { type: "audio/mpeg" });
-    }
-
-    // Download Full Book MP3 via Tab Audio Capture
-    downloadFullBtn.addEventListener("click", async () => {
-      const txt = textBox.value.trim();
-      if (!txt) return setStatus("Upload a PDF/DOCX/TXT or paste text first.", true);
-
-      try {
-        setStatus("Select 'This Tab' and tick 'Also share tab audio' in the popup...");
-        capStream = await navigator.mediaDevices.getDisplayMedia({
-          video: true,
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
-
-        const audioTracks = capStream.getAudioTracks();
-        if (!audioTracks.length) {
-          capStream.getTracks().forEach((t) => t.stop());
-          return setStatus("No tab audio shared! Re-click and tick 'Also share tab audio'.", true);
-        }
-
-        // Record audio-only stream to keep memory small even for 3 hours
-        const audioOnlyStream = new MediaStream(audioTracks);
-        capChunks = [];
-        capRecorder = new MediaRecorder(audioOnlyStream, {
-          audioBitsPerSecond: 96000
-        });
-        capRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) capChunks.push(e.data);
-        };
-
-        const stoppedPromise = new Promise((resolve) => {
-          capRecorder.onstop = resolve;
-        });
-
-        isCapturing = true;
-        stopRequested = false;
-        downloadFullBtn.classList.add("hidden");
-        stopCapBtn.classList.remove("hidden");
-        playBtn.disabled = true;
-        progressWrap.classList.remove("hidden");
-        progressBar.style.width = "0%";
-
-        capSeconds = 0;
-        capTimer.textContent = "00:00:00";
-        capTimerInt = setInterval(() => {
-          capSeconds++;
-          capTimer.textContent = formatHMS(capSeconds);
-        }, 1000);
-
-        capRecorder.start(5000); // flush every 5s
-        speechSynthesis.cancel();
-
-        const chunks = splitTextForSpeech(txt);
-        await speakChunksSequential(chunks, (i, total) => {
-          const pct = Math.round((i / total) * 100);
-          progressBar.style.width = `${pct}%`;
-          setStatus(`Recording full MP3: chunk ${i + 1} / ${total} (${pct}%) — keep this tab open.`);
-        });
-
-        if (capRecorder && capRecorder.state !== "inactive") {
-          capRecorder.stop();
-        }
-        await stoppedPromise;
-
-        clearInterval(capTimerInt);
-        if (capStream) capStream.getTracks().forEach((t) => t.stop());
-
-        const rawBlob = new Blob(capChunks, { type: capRecorder.mimeType || "audio/webm" });
-        setStatus("Encoding captured audiobook to MP3... please wait.");
-        try {
-          const mp3Blob = await encodeToMp3(rawBlob);
-          showOutput(mp3Blob, `${baseName}_full.mp3`);
-          progressBar.style.width = "100%";
-          setStatus(`Done! Downloaded ${baseName}_full.mp3`);
-        } catch (encErr) {
-          // Fallback: save raw captured audio so a 3-hour recording is never lost
-          showOutput(rawBlob, `${baseName}_full.webm`);
-          setStatus("Saved as .webm (recording too large to encode in RAM).", true);
-        }
-      } catch (err) {
-        setStatus("Capture cancelled or denied: " + err.message, true);
-      } finally {
-        isCapturing = false;
-        clearInterval(capTimerInt);
-        if (capStream) capStream.getTracks().forEach((t) => t.stop());
-        downloadFullBtn.classList.remove("hidden");
-        stopCapBtn.classList.add("hidden");
-        playBtn.disabled = false;
-      }
-    });
-
-    stopCapBtn.addEventListener("click", () => {
-      stopRequested = true;
-      speechSynthesis.cancel();
-      if (capRecorder && capRecorder.state !== "inactive") {
-        capRecorder.stop();
-      }
-      setStatus("Stopping capture and saving MP3...");
-    });
-
-    // Audio File -> MP3
-    document.getElementById("convertAudioBtn").addEventListener("click", async () => {
-      const f = document.getElementById("audioInput").files[0];
-      if (!f) return setStatus("Select an audio file first.", true);
-      setStatus("Encoding to MP3...");
-      try {
-        const mp3 = await encodeToMp3(f);
-        showOutput(mp3, f.name.replace(/\.[^.]+$/, "") + ".mp3");
-        setStatus("Done! MP3 downloaded.");
-      } catch (e) {
-        setStatus("Error: " + e.message, true);
-      }
-    });
-
-    // Mic recording
-    let recorder, chunks = [], recBlob = null, timer, sec = 0;
-    const startRecBtn = document.getElementById("startRecBtn");
-    const stopRecBtn = document.getElementById("stopRecBtn");
-    const convertRecBtn = document.getElementById("convertRecBtn");
-    const recTimer = document.getElementById("recTimer");
-
-    startRecBtn.addEventListener("click", async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        chunks = [];
-        recorder = new MediaRecorder(stream);
-        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-        recorder.onstop = () => {
-          recBlob = new Blob(chunks, { type: recorder.mimeType });
-          convertRecBtn.disabled = false;
-          stream.getTracks().forEach((t) => t.stop());
-          setStatus("Recording ready! Click 'Download Recording as MP3'.");
-        };
-        recorder.start();
-        sec = 0;
-        recTimer.textContent = "00:00";
-        timer = setInterval(() => {
-          sec++;
-          recTimer.textContent =
-            String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
-        }, 1000);
-        startRecBtn.disabled = true;
-        stopRecBtn.disabled = false;
-        setStatus("Recording...");
-      } catch {
-        setStatus("Microphone permission denied.", true);
-      }
-    });
-
-    stopRecBtn.addEventListener("click", () => {
-      if (recorder && recorder.state !== "inactive") recorder.stop();
-      clearInterval(timer);
-      startRecBtn.disabled = false;
-      stopRecBtn.disabled = true;
-    });
-
-    convertRecBtn.addEventListener("click", async () => {
-      if (!recBlob) return;
-      setStatus("Encoding recording to MP3...");
-      try {
-        const mp3 = await encodeToMp3(recBlob);
-        showOutput(mp3, `${baseName}_recording.mp3`);
-        setStatus("Done! MP3 downloaded.");
-      } catch (e) {
-        setStatus("Error: " + e.message, true);
-      }
-    });
   </script>
 </body>
 </html>
